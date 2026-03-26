@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flashcard Flip Animation</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a2e;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    /* ── Outer wrapper that holds arrows + card ── */
+    .flashcard-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .arrow-btn {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 28px;
+      cursor: pointer;
+      padding: 8px 12px;
+      transition: color 0.2s;
+      user-select: none;
+    }
+    .arrow-btn:hover { color: rgba(255, 255, 255, 0.9); }
+
+    /* ── Card container – perspective root ── */
+    .card-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    /* "Click to flip" hint */
+    .flip-hint {
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.2s;
+    }
+    .flip-hint:hover { color: rgba(255, 255, 255, 0.85); }
+    .flip-hint svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    /* ── The 3-D scene ── */
+    .scene {
+      width: 660px;
+      height: 320px;
+      perspective: 1200px;
+      cursor: pointer;
+    }
+
+    /* ── The card that flips ── */
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+      border-radius: 16px;
+    }
+
+    /* Flipped state */
+    .card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    /* ── Both faces share base styles ── */
+    .card__face {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 48px;
+      background: #4b4b9e;
+    }
+
+    /* Front – definition */
+    .card__face--front {
+      /* visible by default */
+    }
+    .card__face--front p {
+      color: #fff;
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.55;
+      text-align: left;
+    }
+
+    /* Back – word */
+    .card__face--back {
+      transform: rotateY(180deg);
+    }
+    .card__face--back h2 {
+      color: #fff;
+      font-size: 52px;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+
+    /* ── Progress dots ── */
+    .dots {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.45);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .dot.done {
+      border-color: rgba(255,255,255,0.7);
+      background: transparent;
+    }
+    .dot.done::after {
+      content: '';
+      display: block;
+      width: 8px;
+      height: 5px;
+      border-left: 2px solid rgba(255,255,255,0.8);
+      border-bottom: 2px solid rgba(255,255,255,0.8);
+      transform: rotate(-45deg) translateY(-1px);
+    }
+
+    .dot.active {
+      background: rgba(255,255,255,0.85);
+      border-color: rgba(255,255,255,0.85);
+    }
+
+    .dot.empty {
+      background: transparent;
+    }
+
+    /* Rotate icon animation when card flips */
+    .flip-hint svg {
+      transition: transform 0.6s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+    }
+    .flip-hint.flipped svg {
+      transform: rotate(180deg);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="flashcard-wrapper">
+    <button class="arrow-btn" id="prevBtn">&#8249;</button>
+
+    <div class="card-container">
+      <!-- Hint -->
+      <div class="flip-hint" id="flipHint">
+        <!-- Refresh / flip icon -->
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+        </svg>
+        Click to flip
+      </div>
+
+      <!-- 3-D scene -->
+      <div class="scene" id="scene">
+        <div class="card" id="card">
+          <!-- FRONT: definition -->
+          <div class="card__face card__face--front">
+            <p>A rigid or flexible structure, typically constructed from wood, metal, stone, or wire, designed to enclose, divide, or protect an area of land, marking its boundary and restricting or controlling the movement of people or animals across or within a defined space or territory.</p>
+          </div>
+
+          <!-- BACK: word -->
+          <div class="card__face card__face--back">
+            <h2>Fence</h2>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress dots -->
+      <div class="dots">
+        <div class="dot done"></div>
+        <div class="dot done"></div>
+        <div class="dot active"></div>
+        <div class="dot empty"></div>
+        <div class="dot empty"></div>
+      </div>
+    </div>
+
+    <button class="arrow-btn" id="nextBtn">&#8250;</button>
+  </div>
+
+  <script>
+    const card     = document.getElementById('card');
+    const scene    = document.getElementById('scene');
+    const flipHint = document.getElementById('flipHint');
+
+    function flipCard() {
+      card.classList.toggle('is-flipped');
+      flipHint.classList.toggle('flipped');
+    }
+
+    // Flip on card click or hint click
+    scene.addEventListener('click', flipCard);
+    flipHint.addEventListener('click', flipCard);
+
+    // Arrow buttons – just placeholders for navigation
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      console.log('Previous card');
+    });
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      console.log('Next card');
+    });
+  </script>
+</body>
+</html>
